@@ -9,7 +9,7 @@ export default function Admin() {
   const [file, setFile] = useState(null);
   const [title, setTitle] = useState("");
   const [selectedCat, setSelectedCat] = useState("");
-  const [loading, setLoading] = useState(false); // Added to show progress
+  const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -30,6 +30,7 @@ export default function Admin() {
 
   const handleCreateCategory = async (e) => {
     e.preventDefault();
+    if (!newName) return;
     await API.post("/category", { name: newName });
     setNewName("");
     fetchData();
@@ -37,25 +38,28 @@ export default function Admin() {
 
   const handleUpload = async (e) => {
     e.preventDefault();
-    if (!file || !selectedCat) return alert("Select file and category");
+    if (!file || !selectedCat)
+      return alert("Error: Please select a Category and a Photo first!");
 
-    setLoading(true); // Start loading
+    setLoading(true);
     const formData = new FormData();
     formData.append("file", file);
-    formData.append("title", title);
+    formData.append("title", title || "Untitled");
     formData.append("categoryId", selectedCat);
     formData.append("type", "image");
 
     try {
       await API.post("/media/upload", formData);
-      alert("Uploaded successfully!");
-      setTitle("");
+      alert("✅ SUCCESS! Photo uploaded.");
       setFile(null);
+      setTitle("");
       fetchData();
     } catch (err) {
-      alert("Upload failed. Make sure the file isn't too large.");
+      alert(
+        "❌ FAILED: " + (err.response?.data?.msg || "Check your internet.")
+      );
     } finally {
-      setLoading(false); // Stop loading
+      setLoading(false);
     }
   };
 
@@ -67,59 +71,51 @@ export default function Admin() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto p-6">
-      <h1 className="text-2xl font-bold mb-8 uppercase">Admin Dashboard</h1>
+    <div className="max-w-6xl mx-auto p-6 bg-white">
+      <h1 className="text-3xl font-black mb-8 uppercase tracking-tighter">
+        Admin Dashboard
+      </h1>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-        {/* LEFT SIDE: CONTROL PANEL */}
         <div className="space-y-8">
-          {/* Categories Section */}
-          <div className="p-4 border rounded shadow-sm">
+          {/* Category Section */}
+          <div className="p-4 border rounded-xl bg-gray-50">
             <h2 className="font-bold mb-4 flex items-center gap-2 text-sm uppercase">
               <Plus size={16} /> Add Category
             </h2>
-            <form onSubmit={handleCreateCategory} className="flex gap-2 mb-4">
+            <form onSubmit={handleCreateCategory} className="flex gap-2">
               <input
                 className="border p-2 flex-1 text-sm rounded"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
-                placeholder="e.g. Wedding"
+                placeholder="Category Name"
               />
-              <button className="bg-black text-white px-4 py-2 text-xs font-bold rounded">
+              <button className="bg-black text-white px-4 py-2 rounded font-bold text-xs">
                 ADD
               </button>
             </form>
-            <div className="flex flex-wrap gap-2">
-              {categories.map((c) => (
-                <span
-                  key={c._id}
-                  className="bg-gray-100 px-3 py-1 text-[10px] uppercase font-bold rounded"
-                >
-                  {c.name}
-                </span>
-              ))}
-            </div>
           </div>
 
-          {/* Upload Section (UPDATED UI) */}
-          <div className="p-6 border-2 border-blue-100 rounded-xl shadow-sm bg-blue-50/20">
-            <h2 className="font-bold mb-4 flex items-center gap-2 text-sm uppercase text-blue-700">
-              <Upload size={16} /> Step 1: Photo Details
+          {/* UPLOAD SECTION (EASY VERSION) */}
+          <div className="p-6 border-2 border-black rounded-2xl bg-white shadow-xl">
+            <h2 className="font-bold mb-6 text-lg uppercase tracking-widest text-center">
+              1. Select Category & Title
             </h2>
             <form onSubmit={handleUpload} className="space-y-4">
               <input
-                className="w-full border p-3 text-sm rounded bg-white"
-                placeholder="Photo Title (Optional)"
+                className="w-full border-2 p-3 rounded-lg font-medium"
+                placeholder="Photo Title"
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
+
               <select
-                className="w-full border p-3 text-sm rounded bg-white"
+                className="w-full border-2 p-3 rounded-lg font-bold bg-yellow-50"
                 value={selectedCat}
                 onChange={(e) => setSelectedCat(e.target.value)}
                 required
               >
-                <option value="">Select Category</option>
+                <option value="">-- CHOOSE CATEGORY --</option>
                 {categories.map((c) => (
                   <option key={c._id} value={c._id}>
                     {c.name}
@@ -127,64 +123,57 @@ export default function Admin() {
                 ))}
               </select>
 
-              <h2 className="font-bold mt-6 mb-2 text-sm uppercase text-blue-700">
-                Step 2: Choose File
+              <h2 className="font-bold mt-8 mb-2 text-sm uppercase text-center">
+                2. Click the box below to pick your photo
               </h2>
-              {/* THE BIG BOX FOR SELECTING FILES */}
-              <div className="relative border-2 border-dashed border-blue-200 p-8 rounded-xl text-center bg-white hover:bg-blue-50 transition cursor-pointer">
+
+              {/* BIG FILE INPUT BOX */}
+              <div className="relative border-4 border-dashed border-gray-300 p-10 rounded-xl text-center hover:border-black transition cursor-pointer bg-gray-50">
                 <input
                   type="file"
                   onChange={(e) => setFile(e.target.files[0])}
                   className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                   required
                 />
-                <div className="flex flex-col items-center">
-                  <Upload className="text-blue-400 mb-2" size={32} />
-                  <p className="text-sm font-bold text-gray-700">
+                <div className="flex flex-col items-center pointer-events-none">
+                  <Upload className="text-gray-400 mb-2" size={40} />
+                  <p className="text-lg font-black text-black uppercase">
                     {file
-                      ? `✅ Selected: ${file.name}`
-                      : "CLICK HERE TO SELECT PHOTO"}
-                  </p>
-                  <p className="text-[10px] text-gray-400 mt-1">
-                    Maximum size: 10MB
+                      ? `✅ SELECTED: ${file.name}`
+                      : "CLICK HERE TO BROWSE COMPUTER"}
                   </p>
                 </div>
               </div>
 
               <button
                 disabled={loading}
-                className={`w-full py-4 rounded font-bold text-sm uppercase transition ${
+                className={`w-full py-5 rounded-xl font-black text-lg uppercase shadow-lg transition-all ${
                   loading
                     ? "bg-gray-400"
                     : "bg-blue-600 text-white hover:bg-blue-700"
                 }`}
               >
-                {loading
-                  ? "Uploading to Cloud..."
-                  : "Step 3: Upload to Gallery"}
+                {loading ? "UPLOADING..." : "3. CLICK TO FINISH UPLOAD"}
               </button>
             </form>
           </div>
         </div>
 
-        {/* RIGHT SIDE: GALLERY MANAGEMENT */}
-        <div className="p-4 border rounded shadow-sm">
-          <h2 className="font-bold mb-4 text-sm uppercase">
+        {/* Management Section */}
+        <div className="p-4 border rounded-xl">
+          <h2 className="font-bold mb-4 text-sm uppercase tracking-widest text-gray-400">
             Manage Photos ({media.length})
           </h2>
-          <div className="grid grid-cols-3 gap-2 max-h-[600px] overflow-y-auto p-1">
+          <div className="grid grid-cols-3 gap-2 max-h-[600px] overflow-y-auto">
             {media.map((m) => (
               <div
                 key={m._id}
-                className="relative group aspect-square rounded overflow-hidden shadow-sm"
+                className="relative group aspect-square rounded-lg overflow-hidden border shadow-sm"
               >
-                <img
-                  src={m.url}
-                  className="w-full h-full object-cover transition duration-300 group-hover:scale-110"
-                />
+                <img src={m.url} className="w-full h-full object-cover" />
                 <button
                   onClick={() => handleDelete(m._id)}
-                  className="absolute top-1 right-1 bg-red-500 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition shadow-lg"
+                  className="absolute top-1 right-1 bg-red-600 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition"
                 >
                   <Trash2 size={14} />
                 </button>
