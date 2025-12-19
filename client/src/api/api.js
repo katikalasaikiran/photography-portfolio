@@ -1,8 +1,10 @@
 import axios from "axios";
 
-const API = axios.create({ baseURL: "http://localhost:5000/api" });
+// Change this from localhost to your REAL Render URL
+const API = axios.create({
+  baseURL: "https://photography-backend-xyz.onrender.com/api",
+});
 
-// This automatically adds your token to every request if you are logged in
 API.interceptors.request.use((req) => {
   const token = localStorage.getItem("token");
   if (token) {
